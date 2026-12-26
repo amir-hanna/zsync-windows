@@ -1,0 +1,71 @@
+name: Windows release
+on:
+  workflow_dispatch:
+concurrency:
+  group: release-winfix2
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - run: |
+          bash build.sh
+          go test -short ./internal/... ./cmd/...
+          go test -short control_file_*.go syncer.go target_fetch.go syncer_test.go
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: dist/*
+          if-no-files-found: error
+  test:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+          path: dist
+      - shell: bash
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS)
+          cp dist/zsync-source.tar.gz cmd/zsync/source.tar.gz
+          go build -o maker.exe ./cmd/zsyncmake
+          go run ./smoke dist/zsync.exe maker.exe
+  publish:
+    if: github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+          path: dist
+      - working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS
+          tag=v0.8.0-winfix2
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
+            echo "Tag $tag already exists. No release was changed."
+            exit 1
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "zsync for Windows $tag" --notes "Unofficial unsigned Windows x64 client. Download zsync.exe and compare its SHA-256 with SHA256SUMS. The full modified source is also embedded in the executable." zsync.exe SHA256SUMS zsync-source.tar.gz
