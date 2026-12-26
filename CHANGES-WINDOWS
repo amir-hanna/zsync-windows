@@ -1,0 +1,20 @@
+zsync for Windows, unofficial 0.8.0-winfix2
+Based on Colin Phipps's zsync 0.8.0, Artistic License 2.0
+https://zsync.moria.org.uk/download/zsync-0.8.0.tar.gz
+Upstream SHA-256 58b02f27e14326b62b7fdd6ed431a3e243b1c5a3ea9e3c1678e136dbf00c238d
+
+Adapted from mstan's report and proposed patch at https://github.com/cph6/zsync/issues/26
+* syncer.go closes the temporary file before renaming it, reopens it after
+  the intermediate rename, and updates the writer. Finalization checks close
+  errors before renaming and checks the correct timestamp error variable.
+* cmd/zsync marks the version unofficial and adds -source to extract code.
+* winfix2 omits generated TLS test material from the embedded source and
+  supplies build, test and release automation. The transfer logic is unchanged
+  from the local winfix1 build. The upstream README is now UPSTREAM.md.
+* Go dependencies are vendored with their own licenses. The client alone is
+  released. No Windows-specific changes were made to zsyncmake.
+
+The modified zsync source may be copied, modified and redistributed under
+the original Artistic License 2.0 (see LICENSE, section 4(c)(i)).
+
+The browser package creates the empty test fixture at test time and uses a manually started release workflow.
