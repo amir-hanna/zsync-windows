@@ -1,6 +1,6 @@
 # zsync for Windows
 
-An unofficial, portable Windows x64 build of [Colin Phipps’s zsync](https://github.com/cph6/zsync). Reuse blocks from an older ISO and download only the missing data from a server offering a matching .zsync file and HTTP range requests.
+An unofficial, portable Windows x64 build of [Colin Phipps’s zsync](https://github.com/cph6/zsync). Reuse blocks from an older ISO and download only the missing data from a server offering a matching .zsync file and HTTP range requests. HTTPS also supported.
 
 ## Download and verify
 
