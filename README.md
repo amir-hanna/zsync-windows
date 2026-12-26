@@ -43,3 +43,11 @@ From the default branch, select **Actions → Windows release → Run workflow**
 ## License
 
 Copyright Colin Phipps and contributors. Modified zsync source is available under the [Artistic License 2.0](LICENSE). See GO-LICENSE and the license files under vendor for Go and dependency notices.
+
+## Acknowledgements and AI disclosure
+
+This project is based on the original zsync by Colin Phipps and incorporates a Windows compatibility fix adapted from issue #26.
+
+The Windows adaptation, build automation, testing infrastructure and documentation were developed with the assistance of OpenAI's ChatGPT (Codex).
+
+The Windows build has been tested with a real-world Ubuntu Desktop ISO update of approximately 7.4 GB. Automated Windows testing and reproducible builds are also provided.
