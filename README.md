@@ -30,6 +30,11 @@ This example updates an Ubuntu 26.04 Desktop daily build. Put your older ISO in 
 $url = 'https://cdimage.ubuntu.com/ubuntu/resolute/daily-live/current/resolute-desktop-amd64.iso.zsync'
 .\zsync.exe -i ".\old.iso" -k .\new.iso.zsync -o .\new.iso $url
 ```
+or if running from the old ISO's folder simply:
+```powershell
+.\zsync.exe 'https://cdimage.ubuntu.com/ubuntu/resolute/daily-live/current/resolute-desktop-amd64.iso.zsync'
+```
+zsync will rename the old iso after the new one is downloaded.
 
 | Option | Purpose |
 | --- | --- |
