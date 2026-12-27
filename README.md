@@ -1,53 +1,76 @@
 # zsync for Windows
 
-An unofficial, portable Windows x64 build of [Colin Phipps’s zsync](https://github.com/cph6/zsync). Reuse blocks from an older ISO and download only the missing data from a server offering a matching .zsync file and HTTP range requests. HTTPS also supported.
+Update a large ISO without downloading it all over again. This unofficial **Windows x64** build of [zsync](https://github.com/cph6/zsync) scans an older file, reuses matching blocks and downloads the missing data. The more the two files have in common, the more bandwidth you save.
+
+**[Download zsync.exe](https://github.com/amir-hanna/zsync-windows/releases/latest/download/zsync.exe)** · [SHA256SUMS](https://github.com/amir-hanna/zsync-windows/releases/latest/download/SHA256SUMS) · [All releases](https://github.com/amir-hanna/zsync-windows/releases)
+
+## Features
+
+- Run a single portable executable on Windows without installing WSL, Cygwin or Go.
+- Download over HTTP or HTTPS, with TLS certificate verification enabled by default.
+- Resume interrupted downloads using data from the previous `.part` file.
+
+The publisher must provide a matching `.zsync` file and a server that supports HTTP range requests.
 
 ## Download and verify
 
-Open **Releases** and download **zsync.exe** and **SHA256SUMS**. The executable is unsigned. In PowerShell, compare the following hash with the zsync.exe entry in SHA256SUMS before running it.
+The executable is unsigned. Download `zsync.exe` and `SHA256SUMS` from the same release. Check the executable’s hash in PowerShell.
 
-~~~powershell
+```powershell
 Get-FileHash .\zsync.exe -Algorithm SHA256
-.\zsync.exe -V
-~~~
+```
 
-## Update an ISO
+Compare the hash with the `zsync.exe` entry in `SHA256SUMS`. If they differ, do not run the executable.
 
-Replace the example URL and filenames with your distribution’s details. Use a separate output name to preserve the old ISO.
+## Update an Ubuntu ISO
 
-~~~powershell
-.\zsync.exe -i .\old.iso -k .\new.iso.zsync -o .\new.iso https://example.org/new.iso.zsync
+This example updates an Ubuntu 26.04 Desktop daily build. Put your older ISO in the same folder as `zsync.exe` and replace `old.iso` with its filename. The separate output name keeps your original ISO intact.
+
+```powershell
+$url = 'https://cdimage.ubuntu.com/ubuntu/resolute/daily-live/current/resolute-desktop-amd64.iso.zsync'
+.\zsync.exe -i ".\old.iso" -k .\new.iso.zsync -o .\new.iso $url
+```
+
+| Option | Purpose |
+| --- | --- |
+| `-i` | Read reusable data from an existing file. |
+| `-k` | Save a local copy of the publisher’s metadata. |
+| `-o` | Choose the output filename. |
+
+**To resume**, keep `new.iso.part` in place and repeat the command. The `current` URL can move to a newer build. For a specific build, replace `current` with a date listed in the [Ubuntu daily archive](https://cdimage.ubuntu.com/ubuntu/resolute/daily-live/) before downloading.
+
+**Verify the finished ISO** in PowerShell.
+
+```powershell
 Get-FileHash .\new.iso -Algorithm SHA256
-~~~
+```
 
-Check the final ISO against the publisher’s authenticated SHA-256. To resume an interrupted transfer, keep the .part file and use the same output name and matching metadata. A moving daily URL can change between attempts.
+Compare the result with the `resolute-desktop-amd64.iso` entry in Ubuntu’s [SHA256SUMS](https://cdimage.ubuntu.com/ubuntu/resolute/daily-live/current/SHA256SUMS) for the same build. If the daily image has changed, use the checksum file in the corresponding dated directory.
 
-## What changed
+## Windows compatibility fix
 
-The client closes its temporary file before renaming it on Windows. The fix is adapted from [mstan’s report and patch in issue 26](https://github.com/cph6/zsync/issues/26). See [CHANGES-WINDOWS](CHANGES-WINDOWS) for all changes. The executable exports its source with `-source` in an empty directory.
+On Windows, zsync 0.8.0 could fail before downloading because it tried to rename an open temporary file. This build closes the file before each rename and reopens it when more data needs to be written. See [CHANGES-WINDOWS](CHANGES-WINDOWS) for the full list of changes.
 
-## Rebuild and test
+## Building from source
 
-In a clean Linux Git checkout of the release tag with Go 1.27.5, GNU gzip and Git, run `bash build.sh`. The script embeds a Git archive of HEAD and writes the Windows client and checksums to dist. Compare with the published checksums. From an extracted release source archive instead, copy the original zsync-source.tar.gz into cmd/zsync/ and run the following in Bash.
+To reproduce the published build on Linux, use Go 1.27.5, Git and GNU gzip.
 
-~~~bash
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -buildvcs=false -mod=vendor -trimpath -ldflags="-s -w" -o zsync.exe ./cmd/zsync
-~~~
+```bash
+git clone --branch v0.8.0-winfix2 https://github.com/amir-hanna/zsync-windows.git
+cd zsync-windows
+bash build.sh
+```
 
-The manually started **Windows release** workflow runs a localhost transfer test on Windows before publishing. The test checks a partial file, seed input, output replacement, metadata, source extraction and exact output bytes. It does not cover every server, large ISO or filesystem. See [upstream documentation](UPSTREAM.md) and [test notes](testing.md).
+Compare the hashes in `dist/SHA256SUMS` with the published checksums. The executable also embeds its source archive. Run `.\zsync.exe -source` in an empty folder to extract it.
 
-## Publishing this version
-
-From the default branch, select **Actions → Windows release → Run workflow**. After tests pass, GitHub creates the tag and release `v0.8.0-winfix2` for the tested commit. No personal access token or signing key is needed. The workflow does not overwrite existing tags.
-
-## License
-
-Copyright Colin Phipps and contributors. Modified zsync source is available under the [Artistic License 2.0](LICENSE). See GO-LICENSE and the license files under vendor for Go and dependency notices.
+The [Windows release workflow](.github/workflows/release.yml) runs a [local HTTP transfer test](smoke/main.go) on Windows. It combines a partial download with a separate seed file, replaces an existing output file and checks the resulting file and saved metadata byte for byte.
 
 ## Acknowledgements and AI disclosure
 
-This project is based on the original zsync by Colin Phipps and incorporates a Windows compatibility fix adapted from issue #26.
+Colin Phipps created [zsync](https://github.com/cph6/zsync). The Windows fix adapts the patch proposed by [mstan in upstream issue #26](https://github.com/cph6/zsync/issues/26).
 
-The Windows adaptation, build automation, testing infrastructure and documentation were developed with the assistance of OpenAI's ChatGPT (Codex).
+OpenAI’s ChatGPT (Codex) helped adapt the patch, write the build and test automation, and prepare the documentation. The maintainer tested the original Windows fix by updating a 7.4 GB Ubuntu Desktop ISO from one daily build to the next.
 
-The Windows build has been tested with a real-world Ubuntu Desktop ISO update of approximately 7.4 GB. Automated Windows testing and reproducible builds are also provided.
+## License
+
+Copyright Colin Phipps and contributors. The modified zsync source is distributed under the [Artistic License 2.0](LICENSE). See [GO-LICENSE](GO-LICENSE) and [vendor](vendor/) for Go and dependency licenses.
