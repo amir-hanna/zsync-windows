@@ -27,12 +27,12 @@ Compare the hash with the `zsync.exe` entry in `SHA256SUMS`. If they differ, do 
 This example updates an Ubuntu 26.04 Desktop daily build. Put your older ISO in the same folder as `zsync.exe` and replace `old.iso` with its filename. The separate output name keeps your original ISO intact.
 
 ```powershell
-$url = 'https://cdimage.ubuntu.com/ubuntu/resolute/daily-live/current/resolute-desktop-amd64.iso.zsync'
+$url = "https://cdimage.ubuntu.com/ubuntu/resolute/daily-live/current/resolute-desktop-amd64.iso.zsync"
 .\zsync.exe -i ".\old.iso" -k .\new.iso.zsync -o .\new.iso $url
 ```
-or if running from the old ISO's folder simply:
+or simply if running from the old ISO's folder:
 ```powershell
-.\zsync.exe 'https://cdimage.ubuntu.com/ubuntu/resolute/daily-live/current/resolute-desktop-amd64.iso.zsync'
+.\zsync.exe "https://cdimage.ubuntu.com/ubuntu/resolute/daily-live/current/resolute-desktop-amd64.iso.zsync"
 ```
 zsync will rename the old iso after the new one is downloaded.
 
