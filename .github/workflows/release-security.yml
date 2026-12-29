@@ -56,4 +56,4 @@ jobs:
           CGO_ENABLED: '0'
           GOTOOLCHAIN: local
           GOFLAGS: '-mod=vendor -buildvcs=false'
-        run: '"$RUNNER_TEMP/govulncheck" ./cmd/zsync'
+        run: '"$RUNNER_TEMP/govulncheck" -show verbose ./cmd/zsync'
