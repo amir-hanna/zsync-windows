@@ -1,0 +1,59 @@
+name: Check released zsync
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'  # Mondays at 06:17 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Fetch and verify the latest release source
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          echo "Checking release $tag"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+            -p zsync-source.tar.gz -p SHA256SUMS
+          grep -E '^[0-9a-f]{64}  zsync-source\.tar\.gz$' SHA256SUMS | sha256sum -c -
+          mkdir src
+          tar -xzf zsync-source.tar.gz -C src
+          cp zsync-source.tar.gz src/cmd/zsync/source.tar.gz
+          # Require a single exact Go version in the archived release workflow.
+          version=$(awk '$1 == "go-version:" {print $2}' src/.github/workflows/release.yml | tr -d "\"'" | sort -u)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Check the archived release workflow for its Go version."
+            exit 1
+          fi
+          echo "go=$version" >> "$GITHUB_OUTPUT"
+          echo "Scanning $tag with Go $version for Windows x64" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: ${{ steps.source.outputs.go }}
+          cache: false
+
+      - name: Install Go vulnerability scanner
+        run: |
+          go version
+          GOBIN="$RUNNER_TEMP" go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+
+      - name: Scan Windows client source
+        working-directory: src
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: '0'
+          GOTOOLCHAIN: local
+          GOFLAGS: '-mod=vendor -buildvcs=false'
+        run: '"$RUNNER_TEMP/govulncheck" ./cmd/zsync'
